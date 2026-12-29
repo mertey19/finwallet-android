@@ -65,14 +65,14 @@ class AddExpenseViewModel @Inject constructor(
                     )
                     if (!draftApplied && draft != null) {
                         draftApplied = true
-                        val amtStr = draft.amountMinor?.let { m -> (m / 100.0).toString() } ?: ""
+                        val amountText = draft.amountMinor?.let { m -> (m / 100.0).toString() } ?: ""
                         val taxNote = draft.taxMinor?.let { taxMinor ->
                             "Parsed tax: ${taxMinor / 100.0}"
                         }
                         val combinedNote = listOfNotNull(taxNote, current.note.ifBlank { null })
                             .joinToString("\n")
                         next = next.copy(
-                            amountInput = amtStr,
+                            amountInput = amountText,
                             amountMinor = draft.amountMinor ?: next.amountMinor,
                             merchant = draft.merchant ?: next.merchant,
                             date = draft.date ?: next.date,
@@ -120,26 +120,26 @@ class AddExpenseViewModel @Inject constructor(
         note: String?,
         ocrRaw: String?,
     ) {
-        _uiState.update { s ->
-            val amtStr = amountMinor?.let { (it / 100.0).toString() } ?: s.amountInput
-            s.copy(
-                amountInput = amtStr,
-                amountMinor = amountMinor ?: s.amountMinor,
-                merchant = merchant ?: s.merchant,
-                date = date ?: s.date,
-                note = note ?: s.note,
+        _uiState.update { currentState ->
+            val amountText = amountMinor?.let { (it / 100.0).toString() } ?: currentState.amountInput
+            currentState.copy(
+                amountInput = amountText,
+                amountMinor = amountMinor ?: currentState.amountMinor,
+                merchant = merchant ?: currentState.merchant,
+                date = date ?: currentState.date,
+                note = note ?: currentState.note,
             )
         }
     }
 
     fun save() {
         viewModelScope.launch {
-            val s = _uiState.value
+            val currentState = _uiState.value
             val validation = ExpenseValidator.validate(
-                amountMinor = s.amountMinor,
-                categoryId = s.categoryId,
-                date = s.date,
-                merchant = s.merchant,
+                amountMinor = currentState.amountMinor,
+                categoryId = currentState.categoryId,
+                date = currentState.date,
+                merchant = currentState.merchant,
                 requireMerchant = false,
             )
             _uiState.update { it.copy(validation = validation) }
@@ -149,15 +149,15 @@ class AddExpenseViewModel @Inject constructor(
             try {
                 val expense = Expense(
                     id = 0L,
-                    amountMinor = s.amountMinor!!,
-                    currencyCode = s.currencyCode,
-                    categoryId = s.categoryId!!,
+                    amountMinor = currentState.amountMinor!!,
+                    currencyCode = currentState.currencyCode,
+                    categoryId = currentState.categoryId!!,
                     categoryName = "",
-                    note = s.note.ifBlank { null },
-                    merchant = s.merchant.ifBlank { null },
-                    date = s.date,
-                    paymentType = s.paymentType,
-                    ocrRawText = s.ocrRawText,
+                    note = currentState.note.ifBlank { null },
+                    merchant = currentState.merchant.ifBlank { null },
+                    date = currentState.date,
+                    paymentType = currentState.paymentType,
+                    ocrRawText = currentState.ocrRawText,
                     createdAt = 0L,
                 )
                 repository.upsertExpense(expense)

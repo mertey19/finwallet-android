@@ -109,13 +109,13 @@ class ExpenseDetailViewModel @Inject constructor(
 
     fun save() {
         viewModelScope.launch {
-            val s = _uiState.value
-            val base = s.expense ?: return@launch
+            val currentState = _uiState.value
+            val base = currentState.expense ?: return@launch
             val validation = ExpenseValidator.validate(
-                amountMinor = s.amountMinor,
-                categoryId = s.categoryId,
-                date = s.date,
-                merchant = s.merchant,
+                amountMinor = currentState.amountMinor,
+                categoryId = currentState.categoryId,
+                date = currentState.date,
+                merchant = currentState.merchant,
                 requireMerchant = false,
             )
             _uiState.update { it.copy(validation = validation) }
@@ -124,12 +124,12 @@ class ExpenseDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
                 val updated = base.copy(
-                    amountMinor = s.amountMinor!!,
-                    categoryId = s.categoryId!!,
-                    note = s.note.ifBlank { null },
-                    merchant = s.merchant.ifBlank { null },
-                    date = s.date,
-                    paymentType = s.paymentType,
+                    amountMinor = currentState.amountMinor!!,
+                    categoryId = currentState.categoryId!!,
+                    note = currentState.note.ifBlank { null },
+                    merchant = currentState.merchant.ifBlank { null },
+                    date = currentState.date,
+                    paymentType = currentState.paymentType,
                 )
                 repository.upsertExpense(updated)
                 _uiState.update { it.copy(isSaving = false) }
